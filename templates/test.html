@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RAG vs Vanilla — Evaluation</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #212121;
+      color: #ececec;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    .header {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 24px;
+      background: #2f2f2f;
+      border-bottom: 1px solid #3a3a3a;
+      position: sticky; top: 0; z-index: 10;
+    }
+    .header-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, #7c3aed, #4f46e5);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+    }
+    .header-title { font-size: 16px; font-weight: 600; color: #fff; }
+    .header-sub   { font-size: 12px; color: #8e8ea0; margin-top: 1px; }
+    .back-btn {
+      margin-left: auto;
+      background: transparent;
+      border: 1px solid #3a3a3a;
+      color: #8e8ea0;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      transition: all 0.2s;
+    }
+    .back-btn:hover { border-color: #10a37f; color: #10a37f; }
+
+    /* Main */
+    .main { max-width: 1100px; margin: 0 auto; padding: 32px 20px; }
+
+    /* Hero */
+    .hero {
+      text-align: center;
+      padding: 40px 20px 32px;
+    }
+    .hero h1 { font-size: 26px; font-weight: 600; color: #fff; margin-bottom: 10px; }
+    .hero p  { font-size: 14px; color: #8e8ea0; max-width: 520px; margin: 0 auto 28px; line-height: 1.6; }
+
+    #run-btn {
+      background: linear-gradient(135deg, #7c3aed, #4f46e5);
+      border: none;
+      color: #fff;
+      padding: 12px 32px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    #run-btn:hover   { opacity: 0.9; }
+    #run-btn:active  { transform: scale(0.97); }
+    #run-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Progress */
+    #progress-wrap { margin: 24px auto; max-width: 500px; display: none; }
+    .progress-label {
+      display: flex; justify-content: space-between;
+      font-size: 13px; color: #8e8ea0; margin-bottom: 8px;
+    }
+    .progress-bar-bg {
+      background: #2f2f2f;
+      border-radius: 6px;
+      height: 8px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #7c3aed, #4f46e5);
+      border-radius: 6px;
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+
+    /* Results */
+    #results { margin-top: 32px; display: flex; flex-direction: column; gap: 24px; }
+
+    .q-card {
+      background: #2a2a2a;
+      border: 1px solid #3a3a3a;
+      border-radius: 14px;
+      overflow: hidden;
+      animation: fadeIn 0.4s ease;
+    }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+    .q-header {
+      padding: 14px 18px;
+      background: #333;
+      border-bottom: 1px solid #3a3a3a;
+      font-size: 14px;
+      font-weight: 500;
+      color: #fff;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .q-num {
+      background: linear-gradient(135deg, #7c3aed, #4f46e5);
+      color: #fff;
+      width: 24px; height: 24px;
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 600; flex-shrink: 0;
+    }
+
+    .q-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+    }
+
+    .col {
+      padding: 18px;
+      border-right: 1px solid #3a3a3a;
+    }
+    .col:last-child { border-right: none; }
+
+    .col-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 10px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .col-label.rag     { color: #10a37f; }
+    .col-label.vanilla { color: #f59e0b; }
+
+    .answer-text {
+      font-size: 13.5px;
+      line-height: 1.7;
+      color: #d1d5db;
+      margin-bottom: 16px;
+      min-height: 60px;
+    }
+
+    /* Metric bars */
+    .metrics { display: flex; flex-direction: column; gap: 8px; }
+    .metric-row {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 12px;
+    }
+    .metric-name { color: #8e8ea0; width: 90px; flex-shrink: 0; }
+    .metric-bar-bg {
+      flex: 1;
+      background: #1e1e1e;
+      border-radius: 4px;
+      height: 6px;
+      overflow: hidden;
+    }
+    .metric-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.6s ease;
+    }
+    .fill-rag     { background: #10a37f; }
+    .fill-vanilla { background: #f59e0b; }
+    .metric-val { color: #ececec; width: 36px; text-align: right; flex-shrink: 0; }
+
+    .latency-row {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #8e8ea0;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .latency-val { color: #ececec; font-weight: 500; }
+
+    /* Charts section */
+    #charts-section {
+      margin-top: 48px;
+      display: none;
+    }
+    .charts-title {
+      text-align: center;
+      font-size: 20px;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+    .charts-sub {
+      text-align: center;
+      font-size: 13px;
+      color: #8e8ea0;
+      margin-bottom: 32px;
+    }
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+    .chart-card {
+      background: #2a2a2a;
+      border: 1px solid #3a3a3a;
+      border-radius: 14px;
+      padding: 24px;
+    }
+    .chart-card.full { grid-column: 1 / -1; }
+    .chart-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: #ececec;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    canvas { max-height: 280px; }
+
+    /* Summary badges */
+    #summary {
+      margin-top: 32px;
+      display: none;
+      background: #2a2a2a;
+      border: 1px solid #3a3a3a;
+      border-radius: 14px;
+      padding: 24px;
+      text-align: center;
+    }
+    .summary-title { font-size: 16px; font-weight: 600; color: #fff; margin-bottom: 16px; }
+    .badges { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; }
+    .badge {
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .badge-rag     { background: rgba(16,163,127,0.15); border: 1px solid #10a37f; color: #10a37f; }
+    .badge-vanilla { background: rgba(245,158,11,0.15); border: 1px solid #f59e0b; color: #f59e0b; }
+    .badge-neutral { background: rgba(139,92,246,0.15); border: 1px solid #7c3aed; color: #a78bfa; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-icon"><i class="fas fa-flask"></i></div>
+  <div>
+    <div class="header-title">RAG vs Vanilla LLM — Evaluation</div>
+    <div class="header-sub">Side-by-side performance comparison on 10 medical questions</div>
+  </div>
+  <button class="back-btn" onclick="window.open('/', '_blank')">
+    <i class="fas fa-comment-medical"></i> Open Chatbot
+  </button>
+</div>
+
+<div class="main">
+  <div class="hero">
+    <h1>How much does RAG actually help?</h1>
+    <p>Run both pipelines on the same 10 medical questions and see the difference in answer quality, faithfulness, and speed.</p>
+    <button id="run-btn" onclick="startEvaluation()">
+      <i class="fas fa-play"></i> Run Evaluation
+    </button>
+  </div>
+
+  <div id="progress-wrap">
+    <div class="progress-label">
+      <span id="progress-text">Starting...</span>
+      <span id="progress-count">0 / 10</span>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progress-fill"></div>
+    </div>
+  </div>
+
+  <div id="results"></div>
+
+  <div id="summary">
+    <div class="summary-title">Overall Winner</div>
+    <div class="badges" id="badges"></div>
+  </div>
+
+  <div id="charts-section">
+    <div class="charts-title">Performance Analysis</div>
+    <div class="charts-sub">Aggregated scores across all 10 questions</div>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">Average Scores by Metric</div>
+        <canvas id="barChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Capability Profile (Radar)</div>
+        <canvas id="radarChart"></canvas>
+      </div>
+      <div class="chart-card full">
+        <div class="chart-title">Response Latency per Question (seconds)</div>
+        <canvas id="lineChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const allResults = [];
+
+  async function startEvaluation() {
+    const btn = document.getElementById('run-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Running...';
+    document.getElementById('results').innerHTML = '';
+    document.getElementById('charts-section').style.display = 'none';
+    document.getElementById('summary').style.display = 'none';
+    document.getElementById('progress-wrap').style.display = 'block';
+    allResults.length = 0;
+
+    const evtSource = new EventSource('/run-evaluation');
+
+    evtSource.onmessage = (e) => {
+      const data = JSON.parse(e.data);
+
+      if (data.done) {
+        evtSource.close();
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-redo"></i> Run Again';
+        document.getElementById('progress-text').textContent = 'Complete!';
+        renderCharts();
+        renderSummary();
+        document.getElementById('charts-section').style.display = 'block';
+        document.getElementById('summary').style.display = 'block';
+        return;
+      }
+
+      if (data.error) {
+        appendErrorCard(data);
+        return;
+      }
+
+      allResults.push(data);
+      updateProgress(data.index + 1, data.total);
+      appendResultCard(data);
+    };
+
+    evtSource.onerror = () => {
+      evtSource.close();
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-play"></i> Run Evaluation';
+    };
+  }
+
+  function updateProgress(done, total) {
+    document.getElementById('progress-text').textContent = `Processing question ${done} of ${total}...`;
+    document.getElementById('progress-count').textContent = `${done} / ${total}`;
+    document.getElementById('progress-fill').style.width = `${(done / total) * 100}%`;
+  }
+
+  function appendResultCard(d) {
+    const r = d.rag, v = d.vanilla;
+    const card = document.createElement('div');
+    card.className = 'q-card';
+    card.innerHTML = `
+      <div class="q-header">
+        <div class="q-num">${d.index + 1}</div>
+        ${escHtml(d.question)}
+      </div>
+      <div class="q-body">
+        <div class="col">
+          <div class="col-label rag"><i class="fas fa-database"></i> RAG (with context)</div>
+          <div class="answer-text">${escHtml(r.answer)}</div>
+          <div class="metrics">
+            ${metricBar('Relevance',    r.relevance,    'fill-rag')}
+            ${metricBar('Faithfulness', r.faithfulness, 'fill-rag')}
+            ${metricBar('Specificity',  r.specificity,  'fill-rag')}
+          </div>
+          <div class="latency-row"><i class="fas fa-clock"></i> Latency: <span class="latency-val">${r.latency}s</span> &nbsp;|&nbsp; Words: <span class="latency-val">${r.word_count}</span></div>
+        </div>
+        <div class="col">
+          <div class="col-label vanilla"><i class="fas fa-robot"></i> Vanilla LLM (no context)</div>
+          <div class="answer-text">${escHtml(v.answer)}</div>
+          <div class="metrics">
+            ${metricBar('Relevance',    v.relevance,    'fill-vanilla')}
+            ${metricBar('Faithfulness', v.faithfulness, 'fill-vanilla')}
+            ${metricBar('Specificity',  v.specificity,  'fill-vanilla')}
+          </div>
+          <div class="latency-row"><i class="fas fa-clock"></i> Latency: <span class="latency-val">${v.latency}s</span> &nbsp;|&nbsp; Words: <span class="latency-val">${v.word_count}</span></div>
+        </div>
+      </div>`;
+    document.getElementById('results').appendChild(card);
+    card.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }
+
+  function appendErrorCard(d) {
+    const card = document.createElement('div');
+    card.className = 'q-card';
+    card.innerHTML = `
+      <div class="q-header">
+        <div class="q-num">${d.index + 1}</div>
+        ${escHtml(d.question)}
+      </div>
+      <div style="padding:16px;color:#ef4444;font-size:13px;">Error: ${escHtml(d.error)}</div>`;
+    document.getElementById('results').appendChild(card);
+  }
+
+  function metricBar(label, val, fillClass) {
+    const pct = Math.round(val * 100);
+    return `
+      <div class="metric-row">
+        <span class="metric-name">${label}</span>
+        <div class="metric-bar-bg">
+          <div class="metric-bar-fill ${fillClass}" style="width:${pct}%"></div>
+        </div>
+        <span class="metric-val">${val.toFixed(2)}</span>
+      </div>`;
+  }
+
+  function avg(arr, key) {
+    return arr.reduce((s, d) => s + d[key], 0) / arr.length;
+  }
+
+  function renderCharts() {
+    const ragData    = allResults.map(d => d.rag);
+    const vanillaData = allResults.map(d => d.vanilla);
+    const labels     = allResults.map((d, i) => `Q${i + 1}`);
+
+    const chartDefaults = {
+      plugins: { legend: { labels: { color: '#ececec', font: { family: 'Inter' } } } },
+      scales: {
+        x: { ticks: { color: '#8e8ea0' }, grid: { color: '#333' } },
+        y: { ticks: { color: '#8e8ea0' }, grid: { color: '#333' }, min: 0, max: 1 }
+      }
+    };
+
+    // Bar chart — avg per metric
+    new Chart(document.getElementById('barChart'), {
+      type: 'bar',
+      data: {
+        labels: ['Relevance', 'Faithfulness', 'Specificity'],
+        datasets: [
+          {
+            label: 'RAG',
+            data: [
+              avg(ragData, 'relevance'),
+              avg(ragData, 'faithfulness'),
+              avg(ragData, 'specificity')
+            ],
+            backgroundColor: 'rgba(16,163,127,0.7)',
+            borderColor: '#10a37f',
+            borderWidth: 1,
+            borderRadius: 6
+          },
+          {
+            label: 'Vanilla',
+            data: [
+              avg(vanillaData, 'relevance'),
+              avg(vanillaData, 'faithfulness'),
+              avg(vanillaData, 'specificity')
+            ],
+            backgroundColor: 'rgba(245,158,11,0.7)',
+            borderColor: '#f59e0b',
+            borderWidth: 1,
+            borderRadius: 6
+          }
+        ]
+      },
+      options: { ...chartDefaults, responsive: true }
+    });
+
+    // Radar chart
+    new Chart(document.getElementById('radarChart'), {
+      type: 'radar',
+      data: {
+        labels: ['Relevance', 'Faithfulness', 'Specificity'],
+        datasets: [
+          {
+            label: 'RAG',
+            data: [avg(ragData,'relevance'), avg(ragData,'faithfulness'), avg(ragData,'specificity')],
+            backgroundColor: 'rgba(16,163,127,0.2)',
+            borderColor: '#10a37f',
+            pointBackgroundColor: '#10a37f'
+          },
+          {
+            label: 'Vanilla',
+            data: [avg(vanillaData,'relevance'), avg(vanillaData,'faithfulness'), avg(vanillaData,'specificity')],
+            backgroundColor: 'rgba(245,158,11,0.2)',
+            borderColor: '#f59e0b',
+            pointBackgroundColor: '#f59e0b'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { labels: { color: '#ececec', font: { family: 'Inter' } } } },
+        scales: {
+          r: {
+            min: 0, max: 1,
+            ticks: { color: '#8e8ea0', backdropColor: 'transparent', stepSize: 0.2 },
+            grid: { color: '#333' },
+            pointLabels: { color: '#ececec', font: { family: 'Inter', size: 12 } }
+          }
+        }
+      }
+    });
+
+    // Line chart — latency
+    new Chart(document.getElementById('lineChart'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'RAG Latency (s)',
+            data: ragData.map(d => d.latency),
+            borderColor: '#10a37f',
+            backgroundColor: 'rgba(16,163,127,0.1)',
+            tension: 0.3,
+            fill: true,
+            pointBackgroundColor: '#10a37f'
+          },
+          {
+            label: 'Vanilla Latency (s)',
+            data: vanillaData.map(d => d.latency),
+            borderColor: '#f59e0b',
+            backgroundColor: 'rgba(245,158,11,0.1)',
+            tension: 0.3,
+            fill: true,
+            pointBackgroundColor: '#f59e0b'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { labels: { color: '#ececec', font: { family: 'Inter' } } } },
+        scales: {
+          x: { ticks: { color: '#8e8ea0' }, grid: { color: '#333' } },
+          y: { ticks: { color: '#8e8ea0' }, grid: { color: '#333' }, min: 0, title: { display: true, text: 'Seconds', color: '#8e8ea0' } }
+        }
+      }
+    });
+  }
+
+  function renderSummary() {
+    const ragData     = allResults.map(d => d.rag);
+    const vanillaData = allResults.map(d => d.vanilla);
+
+    const ragScore     = (avg(ragData,'relevance') + avg(ragData,'faithfulness') + avg(ragData,'specificity')) / 3;
+    const vanillaScore = (avg(vanillaData,'relevance') + avg(vanillaData,'faithfulness') + avg(vanillaData,'specificity')) / 3;
+    const ragLatency   = avg(ragData, 'latency');
+    const vanLatency   = avg(vanillaData, 'latency');
+
+    const badges = document.getElementById('badges');
+    badges.innerHTML = `
+      <div class="badge badge-rag">RAG Quality Score: ${ragScore.toFixed(3)}</div>
+      <div class="badge badge-vanilla">Vanilla Quality Score: ${vanillaScore.toFixed(3)}</div>
+      <div class="badge badge-neutral">RAG Avg Latency: ${ragLatency.toFixed(2)}s</div>
+      <div class="badge badge-neutral">Vanilla Avg Latency: ${vanLatency.toFixed(2)}s</div>
+      <div class="badge ${ragScore > vanillaScore ? 'badge-rag' : 'badge-vanilla'}">
+        Winner: ${ragScore > vanillaScore ? 'RAG' : 'Vanilla LLM'}
+      </div>`;
+  }
+
+  function escHtml(str) {
+    return String(str)
+      .replace(/&/g,'&amp;')
+      .replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;')
+      .replace(/\n/g,'<br>');
+  }
+</script>
+</body>
+</html>

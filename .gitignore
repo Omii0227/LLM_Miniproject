@@ -160,3 +160,14 @@ cython_debug/
 #.idea/
 
 model/llama-2-7b-chat.ggmlv3.q4_0.bin
+
+# Virtual environments
+chatbot310/
+mchatbot/
+
+# Large binaries
+miniconda.exe
+*.exe
+
+# VS Code
+.vscode/

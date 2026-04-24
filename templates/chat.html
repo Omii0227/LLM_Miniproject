@@ -1,81 +1,566 @@
-<link href="//maxcdn.bootstrapcdn.com/bootstrap/4.1.1/css/bootstrap.min.css" rel="stylesheet" id="bootstrap-css">
-<script src="//maxcdn.bootstrapcdn.com/bootstrap/4.1.1/js/bootstrap.min.js"></script>
-<script src="//cdnjs.cloudflare.com/ajax/libs/jquery/3.2.1/jquery.min.js"></script>
-
 <!DOCTYPE html>
-<html>
-	<head>
-		<title>Chatbot</title>
-		<link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css" integrity="sha384-MCw98/SFnGE8fJT3GXwEOngsV7Zt27NXFoaoApmYm81iuXoPkFOJwJ8ERdknLPMO" crossorigin="anonymous">
-		<link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.5.0/css/all.css" integrity="sha384-B4dIYHKNBt8Bc12p+WXckhzcICo0wtJAoU8YZTY5qE0Id1GSseTk6S+L3BlXeVIU" crossorigin="anonymous">
-		<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
-		<link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='style.css')}}"/>
-	</head>
-	
-	
-	<body>
-		<div class="container-fluid h-100">
-			<div class="row justify-content-center h-100">		
-				<div class="col-md-8 col-xl-6 chat">
-					<div class="card">
-						<div class="card-header msg_head">
-							<div class="d-flex bd-highlight">
-								<div class="img_cont">
-									<!-- <img src="https://i.ibb.co/fSNP7Rz/icons8-chatgpt-512.png" class="rounded-circle user_img"> -->
-									<img src="https://www.prdistribution.com/spirit/uploads/pressreleases/2019/newsreleases/d83341deb75c4c4f6b113f27b1e42cd8-chatbot-florence-already-helps-thousands-of-patients-to-remember-their-medication.png" class="rounded-circle user_img">
-									<span class="online_icon"></span>
-								</div>
-								<div class="user_info">
-									<span>Medical Chatbot</span>
-									<p>Ask me anything!</p>
-								</div>
-							</div>
-						</div>
-						<div id="messageFormeight" class="card-body msg_card_body">
-							
-							
-						</div>
-						<div class="card-footer">
-							<form id="messageArea" class="input-group">
-                                <input type="text" id="text" name="msg" placeholder="Type your message..." autocomplete="off" class="form-control type_msg" required/>
-								<div class="input-group-append">
-									<button type="submit" id="send" class="input-group-text send_btn"><i class="fas fa-location-arrow"></i></button>
-								</div>
-							</form>
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
-		
-		<script>
-			$(document).ready(function() {
-				$("#messageArea").on("submit", function(event) {
-					const date = new Date();
-					const hour = date.getHours();
-					const minute = date.getMinutes();
-					const str_time = hour+":"+minute;
-					var rawText = $("#text").val();
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Medical AI Assistant</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-					var userHtml = '<div class="d-flex justify-content-end mb-4"><div class="msg_cotainer_send">' + rawText + '<span class="msg_time_send">'+ str_time + '</span></div><div class="img_cont_msg"><img src="https://i.ibb.co/d5b84Xw/Untitled-design.png" class="rounded-circle user_img_msg"></div></div>';
-					
-					$("#text").val("");
-					$("#messageFormeight").append(userHtml);
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #212121;
+      color: #ececec;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
 
-					$.ajax({
-						data: {
-							msg: rawText,	
-						},
-						type: "POST",
-						url: "/get",
-					}).done(function(data) {
-						var botHtml = '<div class="d-flex justify-content-start mb-4"><div class="img_cont_msg"><img src="https://www.prdistribution.com/spirit/uploads/pressreleases/2019/newsreleases/d83341deb75c4c4f6b113f27b1e42cd8-chatbot-florence-already-helps-thousands-of-patients-to-remember-their-medication.png" class="rounded-circle user_img_msg"></div><div class="msg_cotainer">' + data + '<span class="msg_time">' + str_time + '</span></div></div>';
-						$("#messageFormeight").append($.parseHTML(botHtml));
-					});
-					event.preventDefault();
-				});
-			});
-		</script>
-        
-    </body>
+    /* ── Header ── */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 24px;
+      background: #2f2f2f;
+      border-bottom: 1px solid #3a3a3a;
+      flex-shrink: 0;
+    }
+    .header-icon {
+      width: 38px; height: 38px;
+      background: linear-gradient(135deg, #10a37f, #1a7f64);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .header-title { font-size: 17px; font-weight: 600; color: #fff; }
+    .header-sub   { font-size: 12px; color: #8e8ea0; margin-top: 1px; }
+    .online-dot {
+      width: 8px; height: 8px;
+      background: #10a37f;
+      border-radius: 50%;
+      margin-left: auto;
+      box-shadow: 0 0 6px #10a37f;
+    }
+    .test-btn {
+      margin-left: auto;
+      background: transparent;
+      border: 1px solid #3a3a3a;
+      color: #8e8ea0;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      transition: all 0.2s;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .test-btn:hover { border-color: #10a37f; color: #10a37f; }
+
+    /* ── Chat area ── */
+    #chat-box {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      scroll-behavior: smooth;
+    }
+    #chat-box::-webkit-scrollbar { width: 6px; }
+    #chat-box::-webkit-scrollbar-track { background: transparent; }
+    #chat-box::-webkit-scrollbar-thumb { background: #444; border-radius: 3px; }
+
+    /* ── Welcome screen ── */
+    .welcome {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      gap: 16px;
+      color: #8e8ea0;
+      text-align: center;
+      padding: 40px;
+    }
+    .welcome-icon {
+      width: 64px; height: 64px;
+      background: linear-gradient(135deg, #10a37f, #1a7f64);
+      border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 30px;
+      margin-bottom: 8px;
+    }
+    .welcome h2 { font-size: 22px; color: #ececec; font-weight: 600; }
+    .welcome p  { font-size: 14px; max-width: 400px; line-height: 1.6; }
+    .suggestions {
+      display: flex; flex-wrap: wrap; gap: 10px;
+      justify-content: center; margin-top: 8px;
+    }
+    .suggestion-btn {
+      background: #2f2f2f;
+      border: 1px solid #3a3a3a;
+      color: #ececec;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .suggestion-btn:hover { background: #3a3a3a; }
+
+    /* ── Message rows ── */
+    .msg-row {
+      display: flex;
+      gap: 14px;
+      max-width: 780px;
+      width: 100%;
+      margin: 0 auto;
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+    .msg-row.user  { flex-direction: row-reverse; }
+    .msg-row.bot   { flex-direction: row; }
+
+    .avatar {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px;
+      margin-top: 2px;
+    }
+    .avatar.user-av { background: #5436da; color: #fff; }
+    .avatar.bot-av  { background: linear-gradient(135deg, #10a37f, #1a7f64); color: #fff; }
+
+    .bubble {
+      padding: 12px 16px;
+      border-radius: 16px;
+      font-size: 14.5px;
+      line-height: 1.7;
+      max-width: calc(100% - 50px);
+      word-wrap: break-word;
+    }
+    .msg-row.user .bubble {
+      background: #2f2f2f;
+      border: 1px solid #3a3a3a;
+      border-top-right-radius: 4px;
+      color: #ececec;
+    }
+    .msg-row.bot .bubble {
+      background: #1e1e1e;
+      border: 1px solid #2a2a2a;
+      border-top-left-radius: 4px;
+      color: #d1d5db;
+    }
+
+    /* Markdown-like formatting inside bot bubble */
+    .bubble strong { color: #fff; }
+    .bubble ul, .bubble ol { padding-left: 18px; margin: 8px 0; }
+    .bubble li { margin: 5px 0; line-height: 1.6; }
+    .bubble p  { margin: 6px 0; }
+    .bubble code {
+      background: #2a2a2a;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 13px;
+      color: #10a37f;
+    }
+    .bubble ul { list-style: none; padding-left: 0; }
+    .bubble ul li::before { content: "• "; color: #10a37f; font-weight: bold; }
+
+    /* Typing indicator */
+    .typing-indicator {
+      display: flex; gap: 5px; align-items: center;
+      padding: 14px 16px;
+    }
+    .typing-indicator span {
+      width: 8px; height: 8px;
+      background: #10a37f;
+      border-radius: 50%;
+      animation: bounce 1.2s infinite;
+    }
+    .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%,60%,100% { transform: translateY(0); }
+      30%          { transform: translateY(-6px); }
+    }
+
+    /* Typewriter cursor */
+    .cursor {
+      display: inline-block;
+      width: 2px; height: 16px;
+      background: #10a37f;
+      margin-left: 2px;
+      vertical-align: middle;
+      animation: blink 0.7s infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0;} }
+
+    /* ── Input area ── */
+    .input-area {
+      padding: 16px;
+      background: #212121;
+      flex-shrink: 0;
+    }
+    .input-wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      background: #2f2f2f;
+      border: 1px solid #3a3a3a;
+      border-radius: 14px;
+      padding: 10px 14px;
+      transition: border-color 0.2s;
+    }
+    .input-wrap:focus-within { border-color: #10a37f; }
+
+    #user-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #ececec;
+      font-size: 15px;
+      font-family: 'Inter', sans-serif;
+      resize: none;
+      max-height: 160px;
+      line-height: 1.5;
+    }
+    #user-input::placeholder { color: #6b6b7b; }
+
+    #send-btn {
+      width: 36px; height: 36px;
+      background: #10a37f;
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 15px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.2s, transform 0.1s;
+    }
+    #send-btn:hover   { background: #0d8f6e; }
+    #send-btn:active  { transform: scale(0.95); }
+    #send-btn:disabled { background: #3a3a3a; cursor: not-allowed; }
+
+    #image-btn {
+      width: 36px; height: 36px;
+      background: transparent;
+      border: 1px solid #3a3a3a;
+      border-radius: 8px;
+      color: #8e8ea0;
+      font-size: 15px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.2s, color 0.2s;
+    }
+    #image-btn:hover { background: #3a3a3a; color: #ececec; }
+    #image-btn.has-image { border-color: #10a37f; color: #10a37f; }
+
+    /* Image preview */
+    #image-preview-wrap {
+      max-width: 780px;
+      margin: 0 auto 8px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: #2f2f2f;
+      border: 1px solid #3a3a3a;
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+    #image-preview-wrap img {
+      width: 56px; height: 56px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid #3a3a3a;
+    }
+    #image-preview-name { font-size: 13px; color: #8e8ea0; flex: 1; }
+    #remove-image-btn {
+      background: none; border: none;
+      color: #8e8ea0; cursor: pointer; font-size: 16px;
+      padding: 4px;
+      transition: color 0.2s;
+    }
+    #remove-image-btn:hover { color: #ef4444; }
+
+    /* Image bubble */
+    .bubble img.chat-img {
+      max-width: 220px;
+      border-radius: 8px;
+      display: block;
+      margin-bottom: 8px;
+      border: 1px solid #3a3a3a;
+    }
+
+    .input-hint {
+      text-align: center;
+      font-size: 11px;
+      color: #555;
+      margin-top: 8px;
+      max-width: 780px;
+      margin-left: auto; margin-right: auto;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-icon">🩺</div>
+    <div>
+      <div class="header-title">Medical AI Assistant</div>
+      <div class="header-sub">Powered by LLaMA 3 · Medical Knowledge Base</div>
+    </div>
+    <div class="online-dot"></div>
+    <button class="test-btn" onclick="window.open('/test', '_blank')">
+      <i class="fas fa-flask"></i> Test
+    </button>
+  </div>
+
+  <!-- Chat messages -->
+  <div id="chat-box">
+    <div class="welcome" id="welcome-screen">
+      <div class="welcome-icon">🩺</div>
+      <h2>How can I help you today?</h2>
+      <p>Ask me anything about medical conditions, symptoms, treatments, or medications.</p>
+      <div class="suggestions">
+        <button class="suggestion-btn" onclick="sendSuggestion(this)">What is diabetes?</button>
+        <button class="suggestion-btn" onclick="sendSuggestion(this)">Symptoms of fever</button>
+        <button class="suggestion-btn" onclick="sendSuggestion(this)">How to treat hypertension?</button>
+        <button class="suggestion-btn" onclick="sendSuggestion(this)">What causes dengue?</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Input -->
+  <div class="input-area">
+    <!-- Image preview bar -->
+    <div id="image-preview-wrap">
+      <img id="image-preview-thumb" src="" alt="preview"/>
+      <span id="image-preview-name">image.jpg</span>
+      <button id="remove-image-btn" onclick="removeImage()" title="Remove image">✕</button>
+    </div>
+
+    <div class="input-wrap">
+      <!-- Hidden file input -->
+      <input type="file" id="image-input" accept="image/*" style="display:none" onchange="handleImageSelect(event)"/>
+      <button id="image-btn" onclick="document.getElementById('image-input').click()" title="Upload medical image">
+        <i class="fas fa-image"></i>
+      </button>
+      <textarea id="user-input" rows="1" placeholder="Ask a medical question or upload an image..."></textarea>
+      <button id="send-btn" onclick="sendMessage()">
+        <i class="fas fa-paper-plane"></i>
+      </button>
+    </div>
+    <div class="input-hint">Medical AI can make mistakes. Always consult a doctor for professional advice.</div>
+  </div>
+
+  <script>
+    const chatBox   = document.getElementById('chat-box');
+    const input     = document.getElementById('user-input');
+    const sendBtn   = document.getElementById('send-btn');
+    const welcome   = document.getElementById('welcome-screen');
+    const imageBtn  = document.getElementById('image-btn');
+    const previewWrap = document.getElementById('image-preview-wrap');
+
+    let selectedImageFile = null;
+
+    function handleImageSelect(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      selectedImageFile = file;
+      const reader = new FileReader();
+      reader.onload = e => {
+        document.getElementById('image-preview-thumb').src = e.target.result;
+        document.getElementById('image-preview-name').textContent = file.name;
+        previewWrap.style.display = 'flex';
+        imageBtn.classList.add('has-image');
+      };
+      reader.readAsDataURL(file);
+      // reset so same file can be re-selected
+      event.target.value = '';
+    }
+
+    function removeImage() {
+      selectedImageFile = null;
+      previewWrap.style.display = 'none';
+      imageBtn.classList.remove('has-image');
+      document.getElementById('image-preview-thumb').src = '';
+    }
+
+    // Auto-resize textarea
+    input.addEventListener('input', () => {
+      input.style.height = 'auto';
+      input.style.height = Math.min(input.scrollHeight, 160) + 'px';
+    });
+
+    // Send on Enter (Shift+Enter = newline)
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+    });
+
+    function sendSuggestion(btn) {
+      input.value = btn.textContent;
+      sendMessage();
+    }
+
+    function appendMessage(role, text) {
+      if (welcome) welcome.style.display = 'none';
+      const row    = document.createElement('div');
+      row.className = `msg-row ${role}`;
+      const av     = document.createElement('div');
+      av.className  = `avatar ${role === 'user' ? 'user-av' : 'bot-av'}`;
+      av.innerHTML  = role === 'user' ? '<i class="fas fa-user"></i>' : '🩺';
+      const bubble  = document.createElement('div');
+      bubble.className = 'bubble';
+      if (role === 'user') bubble.textContent = text;
+      row.appendChild(av);
+      row.appendChild(bubble);
+      chatBox.appendChild(row);
+      chatBox.scrollTop = chatBox.scrollHeight;
+      return bubble;
+    }
+
+    function showTyping() {
+      if (welcome) welcome.style.display = 'none';
+      const row    = document.createElement('div');
+      row.className = 'msg-row bot';
+      row.id        = 'typing-row';
+      const av     = document.createElement('div');
+      av.className  = 'avatar bot-av';
+      av.innerHTML  = '🩺';
+      const bubble  = document.createElement('div');
+      bubble.className = 'bubble';
+      bubble.innerHTML = '<div class="typing-indicator"><span></span><span></span><span></span></div>';
+      row.appendChild(av);
+      row.appendChild(bubble);
+      chatBox.appendChild(row);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function removeTyping() {
+      const t = document.getElementById('typing-row');
+      if (t) t.remove();
+    }
+
+    // Track active typewriter so we can cancel it
+    let activeTypewriter = null;
+
+    function stopTypewriter() {
+      if (activeTypewriter) {
+        clearInterval(activeTypewriter.interval);
+        // Instantly show full formatted text
+        activeTypewriter.bubble.innerHTML = activeTypewriter.formatted;
+        activeTypewriter = null;
+      }
+    }
+
+    // Typewriter effect
+    function typeWriter(bubble, text, speed = 14) {
+      let formatted = text
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        .replace(/`(.*?)`/g, '<code>$1</code>')
+        // bullet lines starting with • or - or *
+        .replace(/^[•\-\*] (.+)/gm, '<li>$1</li>')
+        .replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>')
+        .replace(/\n\n/g, '</p><p>')
+        .replace(/\n/g, '<br>');
+      formatted = '<p>' + formatted + '</p>';
+      // clean up double wrapping
+      formatted = formatted.replace(/<p><ul>/g, '<ul>').replace(/<\/ul><\/p>/g, '</ul>');
+
+      const temp = document.createElement('div');
+      temp.innerHTML = formatted;
+      const plainText = temp.textContent;
+
+      bubble.innerHTML = '<span class="cursor"></span>';
+      let i = 0;
+      const cursor = bubble.querySelector('.cursor');
+
+      const interval = setInterval(() => {
+        if (i < plainText.length) {
+          cursor.insertAdjacentText('beforebegin', plainText[i]);
+          i++;
+          chatBox.scrollTop = chatBox.scrollHeight;
+        } else {
+          clearInterval(interval);
+          bubble.innerHTML = formatted;
+          activeTypewriter = null;
+        }
+      }, speed);
+
+      activeTypewriter = { interval, bubble, formatted };
+    }
+
+    async function sendMessage() {
+      const text = input.value.trim();
+      if (!text && !selectedImageFile) return;
+
+      // Stop any ongoing typewriter immediately
+      stopTypewriter();
+
+      const imageFile = selectedImageFile;
+      const userText = text || 'What disease or condition is shown in this image?';
+
+      // Show user message with image preview if present
+      const userBubble = appendMessage('user', userText);
+      if (imageFile) {
+        const img = document.createElement('img');
+        img.className = 'chat-img';
+        img.src = document.getElementById('image-preview-thumb').src;
+        userBubble.insertBefore(img, userBubble.firstChild);
+        removeImage();
+      }
+
+      input.value = '';
+      input.style.height = 'auto';
+      sendBtn.disabled = true;
+      showTyping();
+
+      try {
+        let data;
+        if (imageFile) {
+          // Send to image analysis endpoint
+          const formData = new FormData();
+          formData.append('image', imageFile);
+          formData.append('question', userText);
+          const res = await fetch('/analyze-image', {
+            method: 'POST',
+            body: formData
+          });
+          data = await res.text();
+        } else {
+          // Regular text chat
+          const res = await fetch('/get', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'msg=' + encodeURIComponent(text)
+          });
+          data = await res.text();
+        }
+        removeTyping();
+        const bubble = appendMessage('bot', '');
+        typeWriter(bubble, data);
+      } catch (err) {
+        removeTyping();
+        const bubble = appendMessage('bot', '');
+        bubble.textContent = 'Sorry, something went wrong. Please try again.';
+      } finally {
+        sendBtn.disabled = false;
+        input.focus();
+      }
+    }
+  </script>
+</body>
 </html>
